@@ -46,7 +46,6 @@ class HabitLocalDataSourceImpl implements HabitLocalDataSource {
             'category': h.category,
             'frequency': h.frequency,
             'time_of_day': h.timeOfDay,
-            'target_count': h.targetCount,
             'reminder_time': h.reminderTime,
             'is_active': h.isActive,
             'created_at': h.createdAt.toIso8601String(),

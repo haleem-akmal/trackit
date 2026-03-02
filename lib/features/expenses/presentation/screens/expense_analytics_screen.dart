@@ -29,7 +29,7 @@ class _ExpenseAnalyticsScreenState extends State<ExpenseAnalyticsScreen> {
 
   final _currencyFormat = NumberFormat.currency(
     locale: 'en_IN',
-    symbol: '₹',
+    symbol: 'Rs ',
     decimalDigits: 0,
   );
 

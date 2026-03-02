@@ -201,7 +201,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               icon: Iconsax.wallet_3,
               color: AppColors.expenseColor,
               name: 'Expenses',
-              value: '₹${data.todayExpenses.toStringAsFixed(0)}',
+              value: 'Rs ${data.todayExpenses.toStringAsFixed(0)}',
               subtitle: 'spent today',
               onTap: () => context.push(RouteNames.expensesPath),
             )

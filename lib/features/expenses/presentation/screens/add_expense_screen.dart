@@ -59,7 +59,28 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
 
     return BlocListener<ExpenseBloc, ExpenseState>(
       listener: (context, state) {
-        if (state is TransactionAdded) {
+        if (state is ExpenseLoading) {
+          showDialog(
+            context: context,
+            barrierDismissible: false,
+            builder: (_) => Center(
+              child: Container(
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: isDark ? AppColors.darkCard : Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: const CircularProgressIndicator(
+                  color: AppColors.expenseColor,
+                ),
+              ),
+            ),
+          );
+        } else if (state is TransactionAdded) {
+          // Dismiss loading dialog if showing
+          if (Navigator.of(context).canPop()) {
+            Navigator.of(context).pop();
+          }
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
@@ -75,6 +96,10 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
           );
           context.pop();
         } else if (state is ExpenseError) {
+          // Dismiss loading dialog if showing
+          if (Navigator.of(context).canPop()) {
+            Navigator.of(context).pop();
+          }
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(state.message),
@@ -330,7 +355,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
-                  '₹',
+                  'Rs',
                   style: GoogleFonts.poppins(
                     fontSize: 32,
                     fontWeight: FontWeight.w900,

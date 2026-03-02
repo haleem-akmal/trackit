@@ -5,13 +5,13 @@ class FormatUtils {
   FormatUtils._();
 
   /// Format currency with symbol
-  static String formatCurrency(double amount, {String symbol = '₹'}) {
+  static String formatCurrency(double amount, {String symbol = 'Rs '}) {
     final formatter = NumberFormat.currency(symbol: symbol, decimalDigits: 2);
     return formatter.format(amount);
   }
 
   /// Format compact currency (e.g., 1.2K, 3.5M)
-  static String formatCompactCurrency(double amount, {String symbol = '₹'}) {
+  static String formatCompactCurrency(double amount, {String symbol = 'Rs '}) {
     final formatter = NumberFormat.compactCurrency(symbol: symbol);
     return formatter.format(amount);
   }

@@ -25,7 +25,7 @@ class _ExpenseHomeScreenState extends State<ExpenseHomeScreen> {
   final _tabs = ['Daily', 'Weekly', 'Monthly'];
   final _currencyFormat = NumberFormat.currency(
     locale: 'en_IN',
-    symbol: '₹',
+    symbol: 'Rs ',
     decimalDigits: 0,
   );
 
@@ -129,6 +129,7 @@ class _ExpenseHomeScreenState extends State<ExpenseHomeScreen> {
             begin: const Offset(0, 0),
             end: const Offset(1, 1),
           ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
   }
 

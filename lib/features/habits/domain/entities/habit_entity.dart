@@ -11,7 +11,6 @@ class HabitEntity extends Equatable {
   final String category;
   final String frequency;
   final String timeOfDay;
-  final int targetCount;
   final String? reminderTime;
   final bool isActive;
   final DateTime createdAt;
@@ -26,7 +25,6 @@ class HabitEntity extends Equatable {
     required this.category,
     required this.frequency,
     required this.timeOfDay,
-    this.targetCount = 1,
     this.reminderTime,
     this.isActive = true,
     required this.createdAt,
@@ -43,7 +41,6 @@ class HabitEntity extends Equatable {
     category,
     frequency,
     timeOfDay,
-    targetCount,
     reminderTime,
     isActive,
     createdAt,
