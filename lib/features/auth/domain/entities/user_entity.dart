@@ -1,0 +1,21 @@
+import 'package:equatable/equatable.dart';
+
+/// Core user entity — auth token + profile surface
+class UserEntity extends Equatable {
+  final String id;
+  final String email;
+  final String fullName;
+  final String? avatarUrl;
+  final DateTime? createdAt;
+
+  const UserEntity({
+    required this.id,
+    required this.email,
+    required this.fullName,
+    this.avatarUrl,
+    this.createdAt,
+  });
+
+  @override
+  List<Object?> get props => [id, email, fullName, avatarUrl, createdAt];
+}
