@@ -28,19 +28,23 @@ class GetAnalyticsUseCase {
     final balanceResult = results[3] as Either<Failure, Map<String, double>>;
 
     // If any fails, return that failure
-    if (categoryResult.isLeft())
+    if (categoryResult.isLeft()) {
       return Left(categoryResult.fold((l) => l, (_) => const ServerFailure()));
-    if (dailyResult.isLeft())
+    }
+    if (dailyResult.isLeft()) {
       return Left(dailyResult.fold((l) => l, (_) => const ServerFailure()));
-    if (budgetResult.isLeft())
+    }
+    if (budgetResult.isLeft()) {
       return Left(
         (budgetResult as Either<Failure, dynamic>).fold(
           (l) => l,
           (_) => const ServerFailure(),
         ),
       );
-    if (balanceResult.isLeft())
+    }
+    if (balanceResult.isLeft()) {
       return Left(balanceResult.fold((l) => l, (_) => const ServerFailure()));
+    }
 
     return Right({
       'categories': categoryResult.getOrElse(() => []),

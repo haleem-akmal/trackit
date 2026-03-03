@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax/iconsax.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../config/themes/app_colors.dart';
 import '../../../../core/widgets/custom_button.dart';
@@ -160,8 +161,9 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
                               controller: _nameController,
                               prefixIcon: const Icon(Iconsax.edit, size: 18),
                               validator: (v) {
-                                if (v == null || v.trim().isEmpty)
+                                if (v == null || v.trim().isEmpty) {
                                   return 'Name is required';
+                                }
                                 return null;
                               },
                             ),
@@ -328,9 +330,11 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
 
     setState(() => _isLoading = true);
 
+    final userId = Supabase.instance.client.auth.currentUser!.id;
+
     final habit = HabitEntity(
       id: '',
-      userId: '',
+      userId: userId,
       name: _nameController.text.trim(),
       description: _descController.text.trim().isEmpty
           ? null

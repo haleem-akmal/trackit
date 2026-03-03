@@ -36,7 +36,6 @@ class AppRouter {
   AppRouter._();
 
   static final _rootNavigatorKey = GlobalKey<NavigatorState>();
-  static final _shellNavigatorKey = GlobalKey<NavigatorState>();
 
   /// Auth-aware redirect logic
   static String? _authRedirect(BuildContext context, GoRouterState state) {
@@ -114,33 +113,49 @@ class AppRouter {
       ),
 
       // ─── Shell (Bottom Navigation) ─────────────
-      ShellRoute(
-        navigatorKey: _shellNavigatorKey,
-        builder: (context, state, child) => MainShell(child: child),
-        routes: [
-          GoRoute(
-            path: RouteNames.homePath,
-            name: RouteNames.home,
-            pageBuilder: (context, state) =>
-                const NoTransitionPage(child: DashboardScreen()),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) =>
+            MainShell(navigationShell: navigationShell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: RouteNames.homePath,
+                name: RouteNames.home,
+                pageBuilder: (context, state) =>
+                    const NoTransitionPage(child: DashboardScreen()),
+              ),
+            ],
           ),
-          GoRoute(
-            path: RouteNames.analyticsPath,
-            name: RouteNames.analytics,
-            pageBuilder: (context, state) =>
-                const NoTransitionPage(child: AnalyticsScreen()),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: RouteNames.analyticsPath,
+                name: RouteNames.analytics,
+                pageBuilder: (context, state) =>
+                    const NoTransitionPage(child: AnalyticsScreen()),
+              ),
+            ],
           ),
-          GoRoute(
-            path: RouteNames.calendarPath,
-            name: RouteNames.calendar,
-            pageBuilder: (context, state) =>
-                const NoTransitionPage(child: CalendarScreen()),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: RouteNames.calendarPath,
+                name: RouteNames.calendar,
+                pageBuilder: (context, state) =>
+                    const NoTransitionPage(child: CalendarScreen()),
+              ),
+            ],
           ),
-          GoRoute(
-            path: RouteNames.settingsPath,
-            name: RouteNames.settings,
-            pageBuilder: (context, state) =>
-                const NoTransitionPage(child: SettingsScreen()),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: RouteNames.settingsPath,
+                name: RouteNames.settings,
+                pageBuilder: (context, state) =>
+                    const NoTransitionPage(child: SettingsScreen()),
+              ),
+            ],
           ),
         ],
       ),
@@ -172,7 +187,12 @@ class AppRouter {
       GoRoute(
         path: RouteNames.addExpensePath,
         name: RouteNames.addExpense,
-        builder: (context, state) => const AddExpenseScreen(),
+        builder: (context, state) {
+          final tx =
+              state.extra
+                  as dynamic; // Cast as dynamic to avoid import issues here, will cast in screen
+          return AddExpenseScreen(transactionToEdit: tx);
+        },
       ),
       GoRoute(
         path: RouteNames.analyticsExpensePath,

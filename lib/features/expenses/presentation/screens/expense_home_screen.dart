@@ -8,6 +8,8 @@ import 'package:intl/intl.dart';
 
 import '../../../../config/routes/route_names.dart';
 import '../../../../config/themes/app_colors.dart';
+import '../../../../core/utils/snackbar_utils.dart';
+import '../../../../core/widgets/empty_state_widget.dart';
 import '../../domain/entities/transaction_entity.dart';
 import '../bloc/expense_bloc.dart';
 import '../bloc/expense_event.dart';
@@ -98,37 +100,37 @@ class _ExpenseHomeScreenState extends State<ExpenseHomeScreen> {
           ),
         ),
       ),
-      floatingActionButton:
-          Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.expenseColor.withValues(alpha: 0.4),
-                  blurRadius: 20,
-                  offset: const Offset(0, 8),
-                ),
-              ],
-            ),
-            child: FloatingActionButton.extended(
-              onPressed: () => context.push(RouteNames.addExpensePath),
-              backgroundColor: AppColors.expenseColor,
-              icon: const Icon(Icons.add_rounded, color: Colors.white),
-              label: Text(
-                'Add',
-                style: GoogleFonts.poppins(
-                  fontWeight: FontWeight.w600,
+      floatingActionButton: Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child:
+            Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.expenseColor.withValues(alpha: 0.4),
+                    blurRadius: 20,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
+              ),
+              child: FloatingActionButton(
+                onPressed: () => context.push(RouteNames.addExpensePath),
+                backgroundColor: AppColors.expenseColor,
+                child: const Icon(
+                  Icons.add_rounded,
                   color: Colors.white,
+                  size: 28,
                 ),
               ),
+            ).animate().scale(
+              delay: 500.ms,
+              duration: 400.ms,
+              curve: Curves.elasticOut,
+              begin: const Offset(0, 0),
+              end: const Offset(1, 1),
             ),
-          ).animate().scale(
-            delay: 500.ms,
-            duration: 400.ms,
-            curve: Curves.elasticOut,
-            begin: const Offset(0, 0),
-            end: const Offset(1, 1),
-          ),
+      ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
   }
@@ -165,7 +167,7 @@ class _ExpenseHomeScreenState extends State<ExpenseHomeScreen> {
                       ),
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: Icon(
+                    child: const Icon(
                       Iconsax.chart_21,
                       size: 20,
                       color: AppColors.expenseColor,
@@ -286,40 +288,11 @@ class _ExpenseHomeScreenState extends State<ExpenseHomeScreen> {
 
         // ── Transaction List
         if (state.transactions.isEmpty)
-          SliverFillRemaining(
-            child: Center(
-              child:
-                  Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text('💸', style: const TextStyle(fontSize: 56)),
-                          const SizedBox(height: 12),
-                          Text(
-                            'No transactions yet',
-                            style: GoogleFonts.poppins(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                              color: isDark
-                                  ? AppColors.grey400
-                                  : AppColors.grey600,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Tap + to add your first transaction',
-                            style: GoogleFonts.poppins(
-                              fontSize: 13,
-                              color: AppColors.grey500,
-                            ),
-                          ),
-                        ],
-                      )
-                      .animate()
-                      .fadeIn(duration: 400.ms)
-                      .scale(
-                        begin: const Offset(0.9, 0.9),
-                        end: const Offset(1, 1),
-                      ),
+          const SliverFillRemaining(
+            child: EmptyStateWidget(
+              title: 'No transactions yet',
+              subtitle: 'Tap the + button to add your first transaction.',
+              icon: Iconsax.wallet_3,
             ),
           )
         else
@@ -331,15 +304,24 @@ class _ExpenseHomeScreenState extends State<ExpenseHomeScreen> {
                       horizontal: 24,
                       vertical: 4,
                     ),
-                    child: _TransactionTile(
-                      tx: tx,
-                      currencyFormat: _currencyFormat,
-                      isDark: isDark,
-                      onDelete: () {
-                        context.read<ExpenseBloc>().add(
-                          DeleteTransaction(tx.id),
-                        );
+                    child: GestureDetector(
+                      onTap: () {
+                        context.push(RouteNames.addExpensePath, extra: tx);
                       },
+                      child: _TransactionTile(
+                        tx: tx,
+                        currencyFormat: _currencyFormat,
+                        isDark: isDark,
+                        onDelete: () {
+                          context.read<ExpenseBloc>().add(
+                            DeleteTransaction(tx.id),
+                          );
+                          AppSnackBars.showSuccess(
+                            context,
+                            message: 'Transaction successfully deleted',
+                          );
+                        },
+                      ),
                     ),
                   )
                   .animate()

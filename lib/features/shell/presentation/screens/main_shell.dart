@@ -6,49 +6,36 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax/iconsax.dart';
 
-import '../../../../config/routes/route_names.dart';
 import '../../../../config/themes/app_colors.dart';
 import 'quick_add_sheet.dart';
 
 /// Premium shell with bottom navigation and raised center FAB
 class MainShell extends StatelessWidget {
-  final Widget child;
+  final StatefulNavigationShell navigationShell;
 
-  const MainShell({super.key, required this.child});
-
-  int _calculateSelectedIndex(BuildContext context) {
-    final location = GoRouterState.of(context).uri.path;
-    if (location.startsWith('/home')) return 0;
-    if (location.startsWith('/analytics')) return 1;
-    if (location.startsWith('/calendar')) return 3;
-    if (location.startsWith('/settings')) return 4;
-    return 0;
-  }
+  const MainShell({super.key, required this.navigationShell});
 
   void _onItemTapped(BuildContext context, int index) {
-    switch (index) {
-      case 0:
-        context.go(RouteNames.homePath);
-      case 1:
-        context.go(RouteNames.analyticsPath);
-      case 3:
-        context.go(RouteNames.calendarPath);
-      case 4:
-        context.go(RouteNames.settingsPath);
-    }
+    navigationShell.goBranch(
+      index,
+      initialLocation: index == navigationShell.currentIndex,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final selectedIndex = _calculateSelectedIndex(context);
 
     return Scaffold(
       extendBody: true,
-      body: child,
+      body: navigationShell,
       floatingActionButton: _buildFAB(context, isDark),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      bottomNavigationBar: _buildBottomBar(context, isDark, selectedIndex),
+      bottomNavigationBar: _buildBottomBar(
+        context,
+        isDark,
+        navigationShell.currentIndex,
+      ),
     );
   }
 

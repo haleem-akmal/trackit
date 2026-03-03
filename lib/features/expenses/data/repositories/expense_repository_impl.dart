@@ -55,6 +55,18 @@ class ExpenseRepositoryImpl implements ExpenseRepository {
   }
 
   @override
+  Future<Either<Failure, TransactionEntity>> updateTransaction(
+    TransactionEntity tx,
+  ) async {
+    try {
+      final result = await remoteDataSource.updateTransaction(tx);
+      return Right(result);
+    } catch (e) {
+      return Left(ServerFailure(message: e.toString()));
+    }
+  }
+
+  @override
   Future<Either<Failure, void>> deleteTransaction(String id) async {
     try {
       await remoteDataSource.deleteTransaction(id);

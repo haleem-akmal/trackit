@@ -714,8 +714,9 @@ class _ExpenseAnalyticsScreenState extends State<ExpenseAnalyticsScreen> {
                           showTitles: true,
                           getTitlesWidget: (value, meta) {
                             final idx = value.toInt();
-                            if (idx >= dailyData.length)
+                            if (idx >= dailyData.length) {
                               return const SizedBox.shrink();
+                            }
                             final date = DateTime.parse(
                               dailyData[idx]['date'] as String,
                             );
@@ -788,7 +789,7 @@ class _ExpenseAnalyticsScreenState extends State<ExpenseAnalyticsScreen> {
             children: [
               Row(
                 children: [
-                  Icon(
+                  const Icon(
                     Iconsax.wallet_3,
                     size: 18,
                     color: AppColors.expenseColor,
@@ -886,7 +887,7 @@ class _ExpenseAnalyticsScreenState extends State<ExpenseAnalyticsScreen> {
             const SizedBox(height: 4),
             Row(
               children: [
-                Icon(
+                const Icon(
                   Icons.warning_amber_rounded,
                   size: 14,
                   color: AppColors.error,

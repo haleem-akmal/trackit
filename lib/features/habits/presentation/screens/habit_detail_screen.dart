@@ -422,8 +422,9 @@ class _WeeklyBarChart extends StatelessWidget {
                 showTitles: true,
                 getTitlesWidget: (value, meta) {
                   final idx = value.toInt();
-                  if (idx < 0 || idx >= days.length)
+                  if (idx < 0 || idx >= days.length) {
                     return const SizedBox.shrink();
+                  }
                   return Text(
                     days[idx],
                     style: GoogleFonts.poppins(

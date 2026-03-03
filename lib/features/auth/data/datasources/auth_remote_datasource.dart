@@ -62,7 +62,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       throw AuthException(message: msg);
     } on AuthRetryableFetchException catch (_) {
       // Network / Supabase 500 errors (e.g. trigger failures)
-      throw AuthException(
+      throw const AuthException(
         message: 'Server error. Please try again in a moment.',
       );
     } catch (e) {

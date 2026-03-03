@@ -9,6 +9,7 @@ import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../config/themes/app_colors.dart';
+import '../../../../core/utils/snackbar_utils.dart';
 import '../../domain/entities/expense_category_entity.dart';
 import '../../domain/entities/transaction_entity.dart';
 import '../bloc/expense_bloc.dart';
@@ -16,7 +17,9 @@ import '../bloc/expense_event.dart';
 import '../bloc/expense_state.dart';
 
 class AddExpenseScreen extends StatefulWidget {
-  const AddExpenseScreen({super.key});
+  final TransactionEntity? transactionToEdit;
+
+  const AddExpenseScreen({super.key, this.transactionToEdit});
 
   @override
   State<AddExpenseScreen> createState() => _AddExpenseScreenState();
@@ -43,6 +46,22 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
   void initState() {
     super.initState();
     context.read<ExpenseBloc>().add(const LoadCategories());
+
+    final tx = widget.transactionToEdit;
+    if (tx != null) {
+      _isIncome = tx.type == 'income';
+      // Format number to remove trailing .0 if present
+      String amt = tx.amount.toString();
+      if (amt.endsWith('.0')) {
+        amt = amt.substring(0, amt.length - 2);
+      }
+      _amountController.text = amt;
+      _titleController.text = tx.title;
+      _noteController.text = tx.note ?? '';
+      _selectedCategoryId = tx.categoryId;
+      _paymentMode = tx.paymentMode;
+      _selectedDate = tx.transactionDate;
+    }
   }
 
   @override
@@ -59,60 +78,19 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
 
     return BlocListener<ExpenseBloc, ExpenseState>(
       listener: (context, state) {
-        if (state is ExpenseLoading) {
-          showDialog(
-            context: context,
-            barrierDismissible: false,
-            builder: (_) => Center(
-              child: Container(
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  color: isDark ? AppColors.darkCard : Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: const CircularProgressIndicator(
-                  color: AppColors.expenseColor,
-                ),
-              ),
-            ),
-          );
-        } else if (state is TransactionAdded) {
-          // Dismiss loading dialog if showing
-          if (Navigator.of(context).canPop()) {
-            Navigator.of(context).pop();
+        if (state is TransactionAdded) {
+          AppSnackBars.showSuccess(context, message: 'Transaction saved! ✨');
+          if (context.canPop()) {
+            context.pop();
+          } else {
+            context.go('/expenses');
           }
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Transaction added! ✨',
-                style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
-              ),
-              backgroundColor: AppColors.success,
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-          );
-          context.pop();
         } else if (state is ExpenseError) {
-          // Dismiss loading dialog if showing
-          if (Navigator.of(context).canPop()) {
-            Navigator.of(context).pop();
-          }
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(state.message),
-              backgroundColor: AppColors.error,
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-          );
+          AppSnackBars.showError(context, message: state.message);
         }
       },
       child: Scaffold(
+        resizeToAvoidBottomInset: true,
         body: Container(
           decoration: BoxDecoration(
             gradient: LinearGradient(
@@ -125,7 +103,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
           ),
           child: SafeArea(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 100),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -145,7 +123,9 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        'Add Transaction',
+                        widget.transactionToEdit != null
+                            ? 'Edit Transaction'
+                            : 'Add Transaction',
                         style: GoogleFonts.poppins(
                           fontSize: 20,
                           fontWeight: FontWeight.w800,
@@ -248,7 +228,6 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                       .animate()
                       .fadeIn(duration: 400.ms, delay: 700.ms)
                       .slideY(begin: 0.1, end: 0),
-                  const SizedBox(height: 40),
                 ],
               ),
             ),
@@ -466,13 +445,30 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
 
   Widget _buildCategoryGrid(bool isDark) {
     return BlocBuilder<ExpenseBloc, ExpenseState>(
-      buildWhen: (prev, curr) => curr is ExpenseLoaded,
+      buildWhen: (prev, curr) =>
+          curr is ExpenseLoaded || curr is CategoriesLoaded,
       builder: (context, state) {
-        List<ExpenseCategoryEntity> categories = [];
+        List<ExpenseCategoryEntity> allCategories = [];
         if (state is ExpenseLoaded) {
-          categories = state.categories
-              .where((c) => c.isIncome == _isIncome)
-              .toList();
+          allCategories = state.categories;
+        } else if (state is CategoriesLoaded) {
+          allCategories = state.categories;
+        }
+
+        final categories = allCategories
+            .where((c) => c.isIncome == _isIncome)
+            .toList();
+
+        if (allCategories.isEmpty) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Text(
+                'Loading categories...',
+                style: GoogleFonts.poppins(color: AppColors.grey500),
+              ),
+            ),
+          );
         }
 
         if (categories.isEmpty) {
@@ -480,8 +476,11 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
             child: Padding(
               padding: const EdgeInsets.all(20),
               child: Text(
-                'Loading categories...',
-                style: GoogleFonts.poppins(color: AppColors.grey500),
+                'No ${_isIncome ? "income" : "expense"} categories found',
+                style: GoogleFonts.poppins(
+                  color: AppColors.grey500,
+                  fontSize: 13,
+                ),
               ),
             ),
           );
@@ -639,7 +638,11 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
             ),
             child: Row(
               children: [
-                Icon(Iconsax.calendar_1, size: 20, color: AppColors.grey500),
+                const Icon(
+                  Iconsax.calendar_1,
+                  size: 20,
+                  color: AppColors.grey500,
+                ),
                 const SizedBox(width: 12),
                 Text(
                   DateFormat('dd MMM yyyy').format(_selectedDate),
@@ -675,7 +678,9 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
           elevation: 0,
         ),
         child: Text(
-          _isIncome ? 'ADD INCOME' : 'ADD EXPENSE',
+          widget.transactionToEdit != null
+              ? (_isIncome ? 'UPDATE INCOME' : 'UPDATE EXPENSE')
+              : (_isIncome ? 'ADD INCOME' : 'ADD EXPENSE'),
           style: GoogleFonts.poppins(
             fontSize: 15,
             fontWeight: FontWeight.w800,
@@ -709,39 +714,31 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
         '${now.minute.toString().padLeft(2, '0')}:'
         '${now.second.toString().padLeft(2, '0')}';
 
-    context.read<ExpenseBloc>().add(
-      AddTransaction(
-        TransactionEntity(
-          id: '',
-          userId: userId,
-          categoryId: _selectedCategoryId,
-          title: _titleController.text.trim(),
-          amount: double.parse(amountText),
-          type: _isIncome ? 'income' : 'expense',
-          paymentMode: _paymentMode,
-          transactionDate: _selectedDate,
-          transactionTime: timeStr,
-          note: _noteController.text.trim().isEmpty
-              ? null
-              : _noteController.text.trim(),
-          createdAt: now,
-        ),
-      ),
+    final tx = TransactionEntity(
+      id: widget.transactionToEdit?.id ?? '',
+      userId: userId,
+      categoryId: _selectedCategoryId,
+      title: _titleController.text.trim(),
+      amount: double.parse(amountText),
+      type: _isIncome ? 'income' : 'expense',
+      paymentMode: _paymentMode,
+      transactionDate: _selectedDate,
+      transactionTime: timeStr,
+      note: _noteController.text.trim().isEmpty
+          ? null
+          : _noteController.text.trim(),
+      createdAt: now,
     );
+
+    if (widget.transactionToEdit == null) {
+      context.read<ExpenseBloc>().add(AddTransaction(tx));
+    } else {
+      context.read<ExpenseBloc>().add(UpdateTransaction(tx));
+    }
   }
 
   void _showError(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          message,
-          style: GoogleFonts.poppins(fontWeight: FontWeight.w500),
-        ),
-        backgroundColor: AppColors.error,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      ),
-    );
+    AppSnackBars.showError(context, message: message);
   }
 
   Color _parseColor(String? hex) {

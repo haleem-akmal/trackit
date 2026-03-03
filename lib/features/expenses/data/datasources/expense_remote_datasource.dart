@@ -13,6 +13,7 @@ abstract class ExpenseRemoteDataSource {
     required DateTime end,
   });
   Future<TransactionModel> addTransaction(TransactionEntity tx);
+  Future<TransactionModel> updateTransaction(TransactionEntity tx);
   Future<void> deleteTransaction(String id);
   Future<Map<String, double>> getBalance({
     required String userId,
@@ -87,6 +88,30 @@ class ExpenseRemoteDataSourceImpl implements ExpenseRemoteDataSource {
     final data = await _client
         .from('transactions')
         .insert(model.toJson())
+        .select('*, expense_categories(name, icon, color)')
+        .single();
+    return TransactionModel.fromJson(data);
+  }
+
+  @override
+  Future<TransactionModel> updateTransaction(TransactionEntity tx) async {
+    final model = TransactionModel(
+      id: tx.id,
+      userId: tx.userId,
+      categoryId: tx.categoryId,
+      title: tx.title,
+      amount: tx.amount,
+      type: tx.type,
+      paymentMode: tx.paymentMode,
+      transactionDate: tx.transactionDate,
+      transactionTime: tx.transactionTime,
+      note: tx.note,
+      createdAt: tx.createdAt,
+    );
+    final data = await _client
+        .from('transactions')
+        .update(model.toJson())
+        .eq('id', tx.id)
         .select('*, expense_categories(name, icon, color)')
         .single();
     return TransactionModel.fromJson(data);

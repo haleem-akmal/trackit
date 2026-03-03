@@ -17,6 +17,10 @@ abstract class ExpenseRepository {
     TransactionEntity tx,
   );
 
+  Future<Either<Failure, TransactionEntity>> updateTransaction(
+    TransactionEntity tx,
+  );
+
   Future<Either<Failure, void>> deleteTransaction(String id);
 
   Future<Either<Failure, Map<String, double>>> getBalance({

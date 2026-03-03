@@ -27,6 +27,7 @@ class ExpenseBloc extends Bloc<ExpenseEvent, ExpenseState> {
     on<LoadExpenses>(_onLoadExpenses);
     on<LoadCategories>(_onLoadCategories);
     on<AddTransaction>(_onAddTransaction);
+    on<UpdateTransaction>(_onUpdateTransaction);
     on<DeleteTransaction>(_onDeleteTransaction);
     on<LoadAnalytics>(_onLoadAnalytics);
     on<ChangeTimeframe>(_onChangeTimeframe);
@@ -73,38 +74,105 @@ class ExpenseBloc extends Bloc<ExpenseEvent, ExpenseState> {
     Emitter<ExpenseState> emit,
   ) async {
     final result = await repository.getCategories();
-    if (state is ExpenseLoaded) {
-      final current = state as ExpenseLoaded;
-      result.fold(
-        (failure) => null,
-        (categories) => emit(current.copyWith(categories: categories)),
-      );
-    }
+    result.fold((failure) => emit(ExpenseError(failure.message)), (categories) {
+      if (state is ExpenseLoaded) {
+        final current = state as ExpenseLoaded;
+        emit(current.copyWith(categories: categories));
+      } else {
+        emit(CategoriesLoaded(categories));
+      }
+    });
   }
 
   Future<void> _onAddTransaction(
     AddTransaction event,
     Emitter<ExpenseState> emit,
   ) async {
+    final previousState = state;
     final result = await addTransaction(event.transaction);
-    result.fold(
-      (failure) => emit(ExpenseError(failure.message)),
-      (tx) => emit(TransactionAdded(tx)),
-    );
+    result.fold((failure) => emit(ExpenseError(failure.message)), (tx) {
+      emit(TransactionAdded(tx));
+      if (previousState is ExpenseLoaded) {
+        add(
+          LoadExpenses(
+            start: previousState.rangeStart,
+            end: previousState.rangeEnd,
+          ),
+        );
+      } else {
+        add(const ChangeTimeframe('daily'));
+      }
+    });
+  }
+
+  Future<void> _onUpdateTransaction(
+    UpdateTransaction event,
+    Emitter<ExpenseState> emit,
+  ) async {
+    final previousState = state;
+    final result = await repository.updateTransaction(event.transaction);
+    result.fold((failure) => emit(ExpenseError(failure.message)), (tx) {
+      emit(TransactionAdded(tx)); // Reuse to pop screen in UI
+      if (previousState is ExpenseLoaded) {
+        add(
+          LoadExpenses(
+            start: previousState.rangeStart,
+            end: previousState.rangeEnd,
+          ),
+        );
+      } else {
+        add(const ChangeTimeframe('daily'));
+      }
+    });
   }
 
   Future<void> _onDeleteTransaction(
     DeleteTransaction event,
     Emitter<ExpenseState> emit,
   ) async {
-    final result = await repository.deleteTransaction(event.id);
-    result.fold((failure) => emit(ExpenseError(failure.message)), (_) {
-      // Reload current range if we have it
-      if (state is ExpenseLoaded) {
-        final current = state as ExpenseLoaded;
-        add(LoadExpenses(start: current.rangeStart, end: current.rangeEnd));
+    final previousState = state;
+
+    // Optimistic Update
+    if (previousState is ExpenseLoaded) {
+      try {
+        final txToDelete = previousState.transactions.firstWhere(
+          (tx) => tx.id == event.id,
+        );
+        final newTransactions = previousState.transactions
+            .where((tx) => tx.id != event.id)
+            .toList();
+
+        final amt = txToDelete.amount;
+        final isIncome = txToDelete.type == 'income';
+
+        final currentBalance = Map<String, double>.from(previousState.balance);
+        if (isIncome) {
+          currentBalance['income'] = (currentBalance['income'] ?? 0) - amt;
+        } else {
+          currentBalance['expense'] = (currentBalance['expense'] ?? 0) - amt;
+        }
+        currentBalance['balance'] =
+            (currentBalance['income'] ?? 0) - (currentBalance['expense'] ?? 0);
+
+        emit(
+          previousState.copyWith(
+            transactions: newTransactions,
+            balance: currentBalance,
+          ),
+        );
+      } catch (_) {
+        // Ignore if item wasn't in list
       }
-    });
+    }
+
+    // Actual Request
+    final result = await repository.deleteTransaction(event.id);
+    result.fold((failure) {
+      emit(ExpenseError(failure.message));
+      if (previousState is ExpenseLoaded) {
+        emit(previousState); // Revert
+      }
+    }, (_) {});
   }
 
   Future<void> _onLoadAnalytics(

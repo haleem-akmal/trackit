@@ -99,6 +99,13 @@ class TransactionAdded extends ExpenseState {
   List<Object?> get props => [transaction];
 }
 
+class CategoriesLoaded extends ExpenseState {
+  final List<ExpenseCategoryEntity> categories;
+  const CategoriesLoaded(this.categories);
+  @override
+  List<Object?> get props => [categories];
+}
+
 class ExpenseError extends ExpenseState {
   final String message;
   const ExpenseError(this.message);

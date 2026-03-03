@@ -27,6 +27,13 @@ class AddTransaction extends ExpenseEvent {
   List<Object?> get props => [transaction];
 }
 
+class UpdateTransaction extends ExpenseEvent {
+  final TransactionEntity transaction;
+  const UpdateTransaction(this.transaction);
+  @override
+  List<Object?> get props => [transaction];
+}
+
 class DeleteTransaction extends ExpenseEvent {
   final String id;
   const DeleteTransaction(this.id);
