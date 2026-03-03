@@ -15,12 +15,17 @@ abstract class HabitRepository {
     required DateTime date,
     required bool isCompleted,
   });
+  Future<Either<Failure, void>> updateHabitLogNote({
+    required String habitId,
+    required DateTime date,
+    required String note,
+  });
   Future<Either<Failure, List<HabitLogEntity>>> getHabitLogs(String habitId);
   Future<Either<Failure, List<HabitLogEntity>>> getHabitLogsByRange({
     required String habitId,
     required DateTime start,
     required DateTime end,
   });
-  Future<Either<Failure, List<HabitLogEntity>>> getTodayLogs();
+  Future<Either<Failure, List<HabitLogEntity>>> getLogsByDate(DateTime date);
   Future<Either<Failure, Map<String, dynamic>>> getHabitStats(String habitId);
 }

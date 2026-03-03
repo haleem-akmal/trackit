@@ -665,7 +665,6 @@ class _ExpenseAnalyticsScreenState extends State<ExpenseAnalyticsScreen> {
                     barTouchData: BarTouchData(
                       enabled: true,
                       touchTooltipData: BarTouchTooltipData(
-                        tooltipRoundedRadius: 10,
                         tooltipPadding: const EdgeInsets.symmetric(
                           horizontal: 10,
                           vertical: 6,

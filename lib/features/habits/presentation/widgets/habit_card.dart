@@ -12,6 +12,7 @@ class HabitCard extends StatelessWidget {
   final String category;
   final String timeOfDay;
   final bool isCompleted;
+  final bool isViewOnly;
   final VoidCallback onToggle;
   final VoidCallback? onTap;
 
@@ -23,6 +24,7 @@ class HabitCard extends StatelessWidget {
     required this.category,
     required this.timeOfDay,
     required this.isCompleted,
+    this.isViewOnly = false,
     required this.onToggle,
     this.onTap,
   });
@@ -131,12 +133,15 @@ class HabitCard extends StatelessWidget {
               ),
               // Animated checkbox
               GestureDetector(
-                onTap: onToggle,
+                onTap: isViewOnly ? null : onToggle,
                 child: Padding(
                   padding: const EdgeInsets.all(14),
-                  child: _AnimatedCheckbox(
-                    isChecked: isCompleted,
-                    color: color,
+                  child: Opacity(
+                    opacity: isViewOnly ? 0.35 : 1.0,
+                    child: _AnimatedCheckbox(
+                      isChecked: isCompleted,
+                      color: color,
+                    ),
                   ),
                 ),
               ),

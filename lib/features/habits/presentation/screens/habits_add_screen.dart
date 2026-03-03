@@ -16,7 +16,8 @@ import '../widgets/icon_picker.dart';
 
 /// Premium add-habit screen with pickers
 class AddHabitScreen extends StatefulWidget {
-  const AddHabitScreen({super.key});
+  final HabitEntity? habitToEdit;
+  const AddHabitScreen({super.key, this.habitToEdit});
 
   @override
   State<AddHabitScreen> createState() => _AddHabitScreenState();
@@ -33,6 +34,21 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
   String _selectedTimeOfDay = 'morning';
   String _selectedFrequency = 'daily';
   bool _isLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.habitToEdit != null) {
+      final h = widget.habitToEdit!;
+      _nameController.text = h.name;
+      _descController.text = h.description ?? '';
+      _selectedIcon = h.icon;
+      _selectedColor = h.color;
+      _selectedCategory = h.category;
+      _selectedTimeOfDay = h.timeOfDay;
+      _selectedFrequency = h.frequency;
+    }
+  }
 
   static const _categories = [
     'health',
@@ -131,7 +147,7 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
                       ),
                       const SizedBox(width: 14),
                       Text(
-                        'New Habit',
+                        widget.habitToEdit != null ? 'Edit Habit' : 'New Habit',
                         style: GoogleFonts.poppins(
                           fontSize: 22,
                           fontWeight: FontWeight.w800,
@@ -234,7 +250,9 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
 
                       // Save button
                       PrimaryButton(
-                            text: 'CREATE HABIT',
+                            text: widget.habitToEdit != null
+                                ? 'UPDATE HABIT'
+                                : 'CREATE HABIT',
                             isLoading: _isLoading,
                             onPressed: _onSave,
                           )
@@ -333,7 +351,7 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
     final userId = Supabase.instance.client.auth.currentUser!.id;
 
     final habit = HabitEntity(
-      id: '',
+      id: widget.habitToEdit?.id ?? '',
       userId: userId,
       name: _nameController.text.trim(),
       description: _descController.text.trim().isEmpty
@@ -344,9 +362,13 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
       category: _selectedCategory,
       frequency: _selectedFrequency,
       timeOfDay: _selectedTimeOfDay,
-      createdAt: DateTime.now(),
+      createdAt: widget.habitToEdit?.createdAt ?? DateTime.now(),
     );
 
-    context.read<HabitBloc>().add(AddHabitEvent(habit));
+    if (widget.habitToEdit != null) {
+      context.read<HabitBloc>().add(UpdateHabitEvent(habit));
+    } else {
+      context.read<HabitBloc>().add(AddHabitEvent(habit));
+    }
   }
 }

@@ -1,6 +1,8 @@
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:get_it/get_it.dart';
 
+import 'core/services/calendar_service.dart';
+import 'core/services/calendar_service_impl.dart';
 import 'core/services/network_info.dart';
 import 'features/auth/data/datasources/auth_remote_datasource.dart';
 import 'features/auth/data/repositories/auth_repository_impl.dart';
@@ -45,6 +47,7 @@ final sl = GetIt.instance;
 Future<void> initializeDependencies() async {
   // ─── Core Services ───────────────────────────
   sl.registerLazySingleton<NetworkInfo>(() => NetworkInfo(Connectivity()));
+  sl.registerLazySingleton<CalendarService>(() => CalendarServiceImpl());
 
   // ─── Auth Feature ────────────────────────────
 

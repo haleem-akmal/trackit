@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
+import 'package:timezone/data/latest.dart' as tz;
 import 'app.dart';
 import 'core/services/hive_service.dart';
 import 'core/services/supabase_service.dart';
@@ -41,6 +42,7 @@ class AppBlocObserver extends BlocObserver {
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  tz.initializeTimeZones();
 
   // Set preferred orientations
   await SystemChrome.setPreferredOrientations([

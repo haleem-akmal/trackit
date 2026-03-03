@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:iconsax/iconsax.dart';
 
+import '../../../../config/routes/route_names.dart';
 import '../../../../config/themes/app_colors.dart';
 import '../../domain/entities/habit_entity.dart';
 import '../../domain/entities/habit_log_entity.dart';
@@ -94,7 +95,6 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
                 // Back button
                 GestureDetector(
                   onTap: () {
-                    context.read<HabitBloc>().add(const LoadHabits());
                     context.pop();
                   },
                   child: Container(
@@ -242,6 +242,45 @@ class _HabitDetailScreenState extends State<HabitDetailScreen> {
             padding: const EdgeInsets.fromLTRB(20, 32, 20, 40),
             child: Row(
               children: [
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () {
+                      context.push(RouteNames.addHabitPath, extra: habit);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withValues(
+                          alpha: isDark ? 0.15 : 0.08,
+                        ),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: AppColors.primary.withValues(alpha: 0.2),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(
+                            Iconsax.edit,
+                            size: 18,
+                            color: AppColors.primary,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Edit',
+                            style: GoogleFonts.poppins(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 16),
                 Expanded(
                   child: GestureDetector(
                     onTap: () {
@@ -405,7 +444,7 @@ class _WeeklyBarChart extends StatelessWidget {
       child: BarChart(
         BarChartData(
           maxY: maxVal + 0.5,
-          barTouchData: BarTouchData(enabled: false),
+          barTouchData: const BarTouchData(enabled: false),
           titlesData: FlTitlesData(
             show: true,
             topTitles: const AxisTitles(

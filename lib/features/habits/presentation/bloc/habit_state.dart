@@ -17,8 +17,13 @@ class HabitLoading extends HabitState {
 class HabitLoaded extends HabitState {
   final List<HabitEntity> habits;
   final List<HabitLogEntity> todayLogs;
+  final DateTime selectedDate;
 
-  const HabitLoaded({required this.habits, required this.todayLogs});
+  const HabitLoaded({
+    required this.habits,
+    required this.todayLogs,
+    required this.selectedDate,
+  });
 
   bool isCompletedToday(String habitId) {
     return todayLogs.any((l) => l.habitId == habitId && l.isCompleted);
@@ -27,7 +32,7 @@ class HabitLoaded extends HabitState {
   int get completedCount => todayLogs.where((l) => l.isCompleted).length;
 
   @override
-  List<Object?> get props => [habits, todayLogs];
+  List<Object?> get props => [habits, todayLogs, selectedDate];
 }
 
 class HabitDetailLoading extends HabitState {

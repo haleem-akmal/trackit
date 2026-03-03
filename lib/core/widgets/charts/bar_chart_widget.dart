@@ -110,7 +110,6 @@ class AppBarChart extends StatelessWidget {
               }).toList(),
               barTouchData: BarTouchData(
                 touchTooltipData: BarTouchTooltipData(
-                  tooltipRoundedRadius: 10,
                   getTooltipItem: (group, groupIndex, rod, rodIndex) {
                     return BarTooltipItem(
                       rod.toY.toStringAsFixed(0),

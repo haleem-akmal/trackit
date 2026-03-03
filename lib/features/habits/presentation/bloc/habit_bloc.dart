@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:bloc_concurrency/bloc_concurrency.dart';
 
 import '../../domain/entities/habit_entity.dart';
 import '../../domain/entities/habit_log_entity.dart';
@@ -34,26 +35,103 @@ class HabitBloc extends Bloc<HabitEvent, HabitState> {
     required this.repository,
   }) : super(const HabitInitial()) {
     on<LoadHabits>(_onLoad);
+    on<LoadHabitsForDate>(_onLoadForDate);
     on<AddHabitEvent>(_onAdd);
     on<UpdateHabitEvent>(_onUpdate);
     on<DeleteHabitEvent>(_onDelete);
-    on<ToggleHabitEvent>(_onToggle);
+    on<ToggleHabitEvent>(_onToggle, transformer: droppable());
     on<LoadHabitDetail>(_onLoadDetail);
+    on<UpdateHabitLogNoteEvent>(_onUpdateNote);
   }
 
   Future<void> _onLoad(LoadHabits event, Emitter<HabitState> emit) async {
+    final date = state is HabitLoaded
+        ? (state as HabitLoaded).selectedDate
+        : DateTime.now();
+    add(LoadHabitsForDate(date));
+  }
+
+  Future<void> _onLoadForDate(
+    LoadHabitsForDate event,
+    Emitter<HabitState> emit,
+  ) async {
     emit(const HabitLoading());
 
     final habitsResult = await getHabits();
-    final todayLogsResult = await repository.getTodayLogs();
+    final todayLogsResult = await repository.getLogsByDate(event.date);
 
     habitsResult.fold((failure) => emit(HabitError(failure.message)), (habits) {
       final todayLogs = todayLogsResult.fold(
         (_) => <HabitLogEntity>[],
         (logs) => logs,
       );
-      emit(HabitLoaded(habits: habits, todayLogs: todayLogs));
+      emit(
+        HabitLoaded(
+          habits: habits,
+          todayLogs: todayLogs,
+          selectedDate: event.date,
+        ),
+      );
     });
+  }
+
+  Future<void> _onUpdateNote(
+    UpdateHabitLogNoteEvent event,
+    Emitter<HabitState> emit,
+  ) async {
+    if (state is! HabitLoaded) return;
+    final currentState = state as HabitLoaded;
+
+    // Optimistic update
+    final updatedLogs = List<HabitLogEntity>.from(currentState.todayLogs);
+    final existingIndex = updatedLogs.indexWhere(
+      (l) => l.habitId == event.habitId,
+    );
+
+    if (existingIndex >= 0) {
+      final existing = updatedLogs[existingIndex];
+      updatedLogs[existingIndex] = HabitLogEntity(
+        id: existing.id,
+        userId: existing.userId,
+        habitId: existing.habitId,
+        logDate: existing.logDate,
+        isCompleted: existing.isCompleted,
+        notes: event.note,
+        createdAt: existing.createdAt,
+      );
+    } else {
+      updatedLogs.add(
+        HabitLogEntity(
+          id: 'temp_${event.habitId}',
+          userId: Supabase.instance.client.auth.currentUser?.id ?? '',
+          habitId: event.habitId,
+          logDate: event.date,
+          isCompleted: false,
+          notes: event.note,
+          createdAt: DateTime.now(),
+        ),
+      );
+    }
+
+    emit(
+      HabitLoaded(
+        habits: currentState.habits,
+        todayLogs: updatedLogs,
+        selectedDate: currentState.selectedDate,
+      ),
+    );
+
+    // Sync with server
+    final result = await repository.updateHabitLogNote(
+      habitId: event.habitId,
+      date: event.date,
+      note: event.note,
+    );
+
+    result.fold((failure) {
+      // Revert on error
+      add(LoadHabitsForDate(event.date));
+    }, (_) {});
   }
 
   Future<void> _onAdd(AddHabitEvent event, Emitter<HabitState> emit) async {
@@ -124,7 +202,13 @@ class HabitBloc extends Bloc<HabitEvent, HabitState> {
       );
     }
 
-    emit(HabitLoaded(habits: currentState.habits, todayLogs: updatedLogs));
+    emit(
+      HabitLoaded(
+        habits: currentState.habits,
+        todayLogs: updatedLogs,
+        selectedDate: currentState.selectedDate,
+      ),
+    );
 
     // Sync with server
     final result = await toggleHabit(
@@ -145,7 +229,13 @@ class HabitBloc extends Bloc<HabitEvent, HabitState> {
           final logs = List<HabitLogEntity>.from(s.todayLogs);
           final idx = logs.indexWhere((l) => l.habitId == log.habitId);
           if (idx >= 0) logs[idx] = log;
-          emit(HabitLoaded(habits: s.habits, todayLogs: logs));
+          emit(
+            HabitLoaded(
+              habits: s.habits,
+              todayLogs: logs,
+              selectedDate: s.selectedDate,
+            ),
+          );
         }
       },
     );
@@ -157,31 +247,42 @@ class HabitBloc extends Bloc<HabitEvent, HabitState> {
   ) async {
     emit(const HabitDetailLoading());
 
-    final statsResult = await getHabitStats(event.habitId);
-    final logsResult = await repository.getHabitLogs(event.habitId);
+    try {
+      final statsResult = await getHabitStats(event.habitId);
+      final logsResult = await repository.getHabitLogs(event.habitId);
 
-    // Try to find the habit from the cache or fetch
-    final habitsResult = await getHabits();
+      // Try to find the habit from the cache or fetch
+      final habitsResult = await getHabits();
 
-    habitsResult.fold((failure) => emit(HabitError(failure.message)), (habits) {
-      final habit = habits.firstWhere(
-        (h) => h.id == event.habitId,
-        orElse: () => habits.first,
-      );
+      habitsResult.fold((failure) => emit(HabitError(failure.message)), (
+        habits,
+      ) {
+        if (habits.isEmpty) {
+          emit(const HabitError('Habit not found'));
+          return;
+        }
 
-      final stats = statsResult.fold(
-        (_) => <String, dynamic>{
-          'currentStreak': 0,
-          'bestStreak': 0,
-          'totalCompleted': 0,
-          'completionRate': 0.0,
-        },
-        (s) => s,
-      );
+        final matchingHabits = habits.where((h) => h.id == event.habitId);
+        final habit = matchingHabits.isNotEmpty
+            ? matchingHabits.first
+            : habits.first;
 
-      final logs = logsResult.fold((_) => <HabitLogEntity>[], (l) => l);
+        final stats = statsResult.fold(
+          (_) => <String, dynamic>{
+            'currentStreak': 0,
+            'bestStreak': 0,
+            'totalCompleted': 0,
+            'completionRate': 0.0,
+          },
+          (s) => s,
+        );
 
-      emit(HabitDetailLoaded(habit: habit, stats: stats, logs: logs));
-    });
+        final logs = logsResult.fold((_) => <HabitLogEntity>[], (l) => l);
+
+        emit(HabitDetailLoaded(habit: habit, stats: stats, logs: logs));
+      });
+    } catch (e) {
+      emit(HabitError(e.toString()));
+    }
   }
 }

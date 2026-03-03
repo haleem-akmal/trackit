@@ -10,6 +10,13 @@ class LoadHabits extends HabitEvent {
   const LoadHabits();
 }
 
+class LoadHabitsForDate extends HabitEvent {
+  final DateTime date;
+  const LoadHabitsForDate(this.date);
+  @override
+  List<Object?> get props => [date];
+}
+
 class AddHabitEvent extends HabitEvent {
   final HabitEntity habit;
   const AddHabitEvent(this.habit);
@@ -49,4 +56,17 @@ class LoadHabitDetail extends HabitEvent {
   const LoadHabitDetail(this.habitId);
   @override
   List<Object?> get props => [habitId];
+}
+
+class UpdateHabitLogNoteEvent extends HabitEvent {
+  final String habitId;
+  final DateTime date;
+  final String note;
+  const UpdateHabitLogNoteEvent({
+    required this.habitId,
+    required this.date,
+    required this.note,
+  });
+  @override
+  List<Object?> get props => [habitId, date, note];
 }

@@ -4,6 +4,10 @@
 <dict>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<key>NSCalendarsUsageDescription</key>
+	<string>We need access to your calendar to automatically sync your habits and tasks so you never miss a goal.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Full calendar access is required to add, update, and manage your habit schedules directly from the app.</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>

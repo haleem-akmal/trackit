@@ -22,7 +22,13 @@ abstract class HabitRemoteDataSource {
     required DateTime start,
     required DateTime end,
   });
-  Future<List<HabitLogModel>> getTodayLogs(String userId);
+  Future<void> updateHabitLogNote({
+    required String userId,
+    required String habitId,
+    required DateTime date,
+    required String note,
+  });
+  Future<List<HabitLogModel>> getLogsByDate(String userId, DateTime date);
   Future<Map<String, dynamic>> getHabitStats(String userId, String habitId);
 }
 
@@ -144,13 +150,16 @@ class HabitRemoteDataSourceImpl implements HabitRemoteDataSource {
   }
 
   @override
-  Future<List<HabitLogModel>> getTodayLogs(String userId) async {
-    final today = DateTime.now().toIso8601String().split('T').first;
+  Future<List<HabitLogModel>> getLogsByDate(
+    String userId,
+    DateTime date,
+  ) async {
+    final dateStr = date.toIso8601String().split('T').first;
     final rows = await _client
         .from('habit_logs')
         .select()
         .eq('user_id', userId)
-        .eq('log_date', today);
+        .eq('log_date', dateStr);
     return (rows as List).map((r) => HabitLogModel.fromJson(r)).toList();
   }
 
@@ -185,12 +194,16 @@ class HabitRemoteDataSourceImpl implements HabitRemoteDataSource {
     // Current streak
     int currentStreak = 0;
     final today = DateTime.now();
-    final todayDate = DateTime(today.year, today.month, today.day);
-    DateTime checkDate = todayDate;
+    final todayUtc = DateTime.utc(today.year, today.month, today.day);
 
     final dateSet = completedDates
-        .map((d) => DateTime(d.year, d.month, d.day))
+        .map((d) => DateTime.utc(d.year, d.month, d.day))
         .toSet();
+
+    DateTime checkDate = todayUtc;
+    if (!dateSet.contains(checkDate)) {
+      checkDate = checkDate.subtract(const Duration(days: 1));
+    }
 
     while (dateSet.contains(checkDate)) {
       currentStreak++;
@@ -213,7 +226,7 @@ class HabitRemoteDataSourceImpl implements HabitRemoteDataSource {
 
     // Rate: completed / total days since first log
     final firstDate = sortedDates.first;
-    final totalDays = todayDate.difference(firstDate).inDays + 1;
+    final totalDays = todayUtc.difference(firstDate).inDays + 1;
     final rate = totalDays > 0 ? sortedDates.length / totalDays : 0.0;
 
     return {
@@ -222,5 +235,21 @@ class HabitRemoteDataSourceImpl implements HabitRemoteDataSource {
       'totalCompleted': sortedDates.length,
       'completionRate': rate,
     };
+  }
+
+  @override
+  Future<void> updateHabitLogNote({
+    required String userId,
+    required String habitId,
+    required DateTime date,
+    required String note,
+  }) async {
+    final dateStr = date.toIso8601String().split('T').first;
+    await _client.from('habit_logs').upsert({
+      'user_id': userId,
+      'habit_id': habitId,
+      'log_date': dateStr,
+      'note': note,
+    }, onConflict: 'habit_id, log_date');
   }
 }

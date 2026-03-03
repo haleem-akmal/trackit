@@ -18,7 +18,7 @@ class HabitLogModel extends HabitLogEntity {
       habitId: json['habit_id'] as String,
       logDate: DateTime.parse(json['log_date'] as String),
       isCompleted: json['is_completed'] as bool? ?? false,
-      notes: json['notes'] as String?,
+      notes: json['note'] as String?,
       createdAt: DateTime.parse(json['created_at'] as String),
     );
   }
@@ -29,7 +29,7 @@ class HabitLogModel extends HabitLogEntity {
       'habit_id': habitId,
       'log_date': logDate.toIso8601String().split('T').first,
       'is_completed': isCompleted,
-      'notes': notes,
+      'note': notes,
     };
   }
 }

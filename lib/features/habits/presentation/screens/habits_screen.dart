@@ -10,6 +10,7 @@ import '../../../../config/themes/app_colors.dart';
 import '../../domain/entities/habit_entity.dart';
 import '../bloc/habit_bloc.dart';
 import '../widgets/habit_card.dart';
+import '../widgets/habit_task_bottom_sheet.dart';
 import '../widgets/weekly_calendar_row.dart';
 
 /// Premium habit list grouped by time_of_day
@@ -65,8 +66,14 @@ class _HabitListScreenState extends State<HabitListScreen> {
         ),
         child: SafeArea(
           child: BlocBuilder<HabitBloc, HabitState>(
+            buildWhen: (previous, current) {
+              return current is HabitLoading ||
+                  current is HabitError ||
+                  current is HabitLoaded ||
+                  current is HabitInitial;
+            },
             builder: (context, state) {
-              if (state is HabitLoading) {
+              if (state is HabitLoading || state is HabitInitial) {
                 return const Center(child: CircularProgressIndicator());
               }
               if (state is HabitError) {
@@ -116,7 +123,6 @@ class _HabitListScreenState extends State<HabitListScreen> {
         .where((l) => l.isCompleted)
         .map((l) => l.habitId)
         .toSet();
-
     return RefreshIndicator(
       onRefresh: () async {
         context.read<HabitBloc>().add(const LoadHabits());
@@ -177,10 +183,17 @@ class _HabitListScreenState extends State<HabitListScreen> {
                 Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 20),
                       child: WeeklyCalendarRow(
-                        selectedDate: DateTime.now(),
+                        selectedDate: state.selectedDate,
                         completedDates: todayCompleted.isNotEmpty
-                            ? {DateTime.now()}
+                            ? {state.selectedDate}
                             : {},
+                        onDateTap: (date) {
+                          if (date != state.selectedDate) {
+                            context.read<HabitBloc>().add(
+                              LoadHabitsForDate(date),
+                            );
+                          }
+                        },
                       ),
                     )
                     .animate()
@@ -225,6 +238,15 @@ class _HabitListScreenState extends State<HabitListScreen> {
   ) {
     final widgets = <Widget>[];
     int cardIndex = 0;
+
+    final today = DateTime.now();
+    final todayStart = DateTime(today.year, today.month, today.day);
+    final selectedStart = DateTime(
+      state.selectedDate.year,
+      state.selectedDate.month,
+      state.selectedDate.day,
+    );
+    final isViewOnly = selectedStart.isBefore(todayStart);
 
     for (final group in _timeGroups) {
       final groupHabits = habits.where((h) => h.timeOfDay == group).toList();
@@ -287,17 +309,48 @@ class _HabitListScreenState extends State<HabitListScreen> {
                     category: habit.category,
                     timeOfDay: habit.timeOfDay,
                     isCompleted: isCompleted,
+                    isViewOnly: isViewOnly,
                     onToggle: () {
                       context.read<HabitBloc>().add(
                         ToggleHabitEvent(
                           habitId: habit.id,
-                          date: DateTime.now(),
+                          date: state.selectedDate,
                           isCompleted: !isCompleted,
                         ),
                       );
                     },
-                    onTap: () =>
-                        context.push('${RouteNames.habitsPath}/${habit.id}'),
+                    onTap: () async {
+                      final logs = state.todayLogs.where(
+                        (l) => l.habitId == habit.id,
+                      );
+                      final String note = logs.isNotEmpty
+                          ? (logs.first.notes ?? '')
+                          : '';
+
+                      final shouldNavigate = await showModalBottomSheet<bool>(
+                        context: context,
+                        isScrollControlled: true,
+                        backgroundColor: Colors.transparent,
+                        builder: (ctx) => MultiBlocProvider(
+                          providers: [
+                            BlocProvider.value(
+                              value: context.read<HabitBloc>(),
+                            ),
+                          ],
+                          child: HabitTaskBottomSheet(
+                            habitId: habit.id,
+                            habitName: habit.name,
+                            date: state.selectedDate,
+                            initialNote: note,
+                            isCompleted: isCompleted,
+                          ),
+                        ),
+                      );
+
+                      if (shouldNavigate == true && context.mounted) {
+                        context.push('${RouteNames.habitsPath}/${habit.id}');
+                      }
+                    },
                   )
                   .animate()
                   .fadeIn(duration: 350.ms, delay: (350 + thisIndex * 60).ms)
@@ -375,7 +428,7 @@ class _StatsBanner extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: [
-          _StatItem(label: '🔥 Streak', value: '$completed'),
+          _StatItem(label: '🎯 Done', value: '$completed'),
           Container(
             width: 1,
             height: 32,

@@ -94,6 +94,18 @@ class HabitRepositoryImpl implements HabitRepository {
           'date': date.toIso8601String(),
           'is_completed': isCompleted,
         });
+
+        // Return a mock success so the UI doesn't revert
+        return Right(
+          HabitLogEntity(
+            id: 'temp_${habitId}_${date.millisecondsSinceEpoch}',
+            userId: _userId,
+            habitId: habitId,
+            logDate: date,
+            isCompleted: isCompleted,
+            createdAt: DateTime.now(),
+          ),
+        );
       } catch (_) {}
       return Left(ServerFailure(message: e.toString()));
     }
@@ -130,19 +142,33 @@ class HabitRepositoryImpl implements HabitRepository {
   }
 
   @override
-  Future<Either<Failure, List<HabitLogEntity>>> getTodayLogs() async {
+  Future<Either<Failure, List<HabitLogEntity>>> getLogsByDate(
+    DateTime date,
+  ) async {
     try {
-      final logs = await remoteDataSource.getTodayLogs(_userId);
-      await localDataSource.cacheTodayLogs(logs);
+      final logs = await remoteDataSource.getLogsByDate(_userId, date);
+
+      final today = DateTime.now();
+      if (date.year == today.year &&
+          date.month == today.month &&
+          date.day == today.day) {
+        await localDataSource.cacheTodayLogs(logs.toList());
+      }
       return Right(logs);
     } catch (e) {
-      try {
-        final cached = await localDataSource.getCachedTodayLogs();
-        if (cached.isNotEmpty) return Right(cached);
-        return Left(ServerFailure(message: e.toString()));
-      } catch (_) {
-        return Left(ServerFailure(message: e.toString()));
+      final today = DateTime.now();
+      if (date.year == today.year &&
+          date.month == today.month &&
+          date.day == today.day) {
+        try {
+          final cached = await localDataSource.getCachedTodayLogs();
+          if (cached.isNotEmpty) return Right(cached);
+          return Left(ServerFailure(message: e.toString()));
+        } catch (_) {
+          return Left(ServerFailure(message: e.toString()));
+        }
       }
+      return const Right([]);
     }
   }
 
@@ -153,6 +179,25 @@ class HabitRepositoryImpl implements HabitRepository {
     try {
       final stats = await remoteDataSource.getHabitStats(_userId, habitId);
       return Right(stats);
+    } catch (e) {
+      return Left(ServerFailure(message: e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> updateHabitLogNote({
+    required String habitId,
+    required DateTime date,
+    required String note,
+  }) async {
+    try {
+      await remoteDataSource.updateHabitLogNote(
+        userId: _userId,
+        habitId: habitId,
+        date: date,
+        note: note,
+      );
+      return const Right(null);
     } catch (e) {
       return Left(ServerFailure(message: e.toString()));
     }

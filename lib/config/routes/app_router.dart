@@ -169,7 +169,10 @@ class AppRouter {
       GoRoute(
         path: RouteNames.addHabitPath,
         name: RouteNames.addHabit,
-        builder: (context, state) => const AddHabitScreen(),
+        builder: (context, state) {
+          final habit = state.extra as dynamic;
+          return AddHabitScreen(habitToEdit: habit);
+        },
       ),
       GoRoute(
         path: '${RouteNames.habitsPath}/:id',
