@@ -91,11 +91,14 @@ class MainShell extends StatelessWidget {
   }
 
   Widget _buildBottomBar(BuildContext context, bool isDark, int selectedIndex) {
+    final bottomPadding = MediaQuery.of(context).padding.bottom;
+
     return ClipRRect(
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
         child: Container(
-          height: 80,
+          height: 80 + bottomPadding,
+          padding: EdgeInsets.only(bottom: bottomPadding),
           decoration: BoxDecoration(
             color: isDark
                 ? AppColors.darkBackground.withValues(alpha: 0.85)
@@ -125,7 +128,7 @@ class MainShell extends StatelessWidget {
                 isSelected: selectedIndex == 1,
                 onTap: () => _onItemTapped(context, 1),
               ),
-              const SizedBox(width: 56), // Space for FAB
+              const SizedBox(width: 56),
               _NavItem(
                 icon: Iconsax.calendar_1,
                 activeIcon: Iconsax.calendar5,
